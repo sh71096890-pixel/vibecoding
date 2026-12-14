@@ -8,10 +8,21 @@
     body { min-height: 100vh; margin: 0; display: grid; place-items: center; background: #0f172a; color: white; font-family: sans-serif; text-align: center; }
   </style>
 </head>
+
 <body>
   <main>
     <h1>중앙고등학교 바이브코딩 시작!</h1>
-    <p>내 이름: [홍길동]</p>
+    <p>내 이름: [박상현]</p>
+    <button type="button" onclick="document.getElementById('message').textContent = '하루에 1%씩 성장하자'">오늘의 각오</button>
+    <p id="message" aria-live="polite"></p>
+    <p id="count"></p>
   </main>
+  <script>
+  let count = 0;
+  document.querySelector('button').addEventListener('click', () => {
+    count++;
+    document.getElementById('count').textContent = `누른 횟수: ${count}회`;
+  });
+</script>
 </body>
 </html>

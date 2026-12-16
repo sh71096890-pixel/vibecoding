@@ -1,0 +1,1717 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5ff">
+  <title>사다리 타기</title>
+  <style>
+    :root {
+      font-family: "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      color: #26324a;
+      background: #f3f5ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --blue: #596fe2;
+      --blue-dark: #4357c5;
+      --orange: #f04452;
+      --line: #8190aa;
+      --muted: #75809a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 50% 0, #fff 0, transparent 56%),
+        linear-gradient(145deg, #eef1ff, #f8f2f0);
+    }
+
+    button, textarea { font: inherit; }
+
+    .app {
+      width: min(100%, 850px);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 25px;
+      background: rgba(255,255,255,.88);
+      box-shadow: 0 22px 65px rgba(48, 61, 110, .14);
+    }
+
+    header {
+      padding: 25px 28px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 { margin: 0; font-size: clamp(22px, 5vw, 29px); letter-spacing: -.05em; }
+    .subtitle { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .header-icon {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 18px;
+      background: #edf0ff;
+      font-size: 29px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0 24px 16px;
+      padding: 5px;
+      border-radius: 13px;
+      background: #edf0f8;
+    }
+    .tab-button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #707c98;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-button.active {
+      background: #fff;
+      color: var(--blue-dark);
+      box-shadow: 0 2px 8px rgba(48,61,110,.1);
+    }
+    .is-hidden { display: none !important; }
+
+    .setup {
+      margin: 0 24px;
+      padding: 18px;
+      border: 1px solid #e6e9f4;
+      border-radius: 18px;
+      background: #f8f9fd;
+    }
+    .inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field { display: grid; gap: 7px; }
+    .field label { font-size: 13px; font-weight: 800; }
+    .field textarea {
+      min-height: 82px;
+      resize: vertical;
+      padding: 11px 12px;
+      border: 1px solid #dce1ef;
+      border-radius: 11px;
+      outline: none;
+      background: #fff;
+      color: #26324a;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(89,111,226,.13); }
+    .helper { color: var(--muted); font-size: 11px; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 14px;
+    }
+    .button {
+      min-height: 43px;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      touch-action: manipulation;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button:active { transform: scale(.98); }
+    .button:focus-visible, .participant:focus-visible { outline: 3px solid #92a0ff; outline-offset: 2px; }
+    .button.primary { background: var(--blue); color: #fff; box-shadow: 0 5px 12px rgba(89,111,226,.22); }
+    .button.primary:hover { background: var(--blue-dark); }
+    .button.secondary { border: 1px solid #dce1ef; background: #fff; color: #485574; }
+    .button:disabled { cursor: wait; opacity: .7; transform: none; }
+
+    .board-section { padding: 19px 24px 24px; }
+    .board-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .board-heading h2 { margin: 0; font-size: 16px; }
+    .board-heading span { color: var(--muted); font-size: 12px; }
+    .status {
+      min-height: 42px;
+      margin: 0 0 10px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: #f0f2ff;
+      color: #4759bc;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .status.error { background: #fff0ed; color: #b34d3b; }
+
+    .labels {
+      display: grid;
+      grid-template-columns: repeat(var(--count, 5), minmax(0, 1fr));
+      gap: 5px;
+    }
+    .participant, .outcome {
+      min-width: 0;
+      min-height: 43px;
+      padding: 7px 3px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      font-size: clamp(10px, 1.8vw, 13px);
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .participant {
+      border: 1px solid #dfe4f2;
+      background: #fff;
+      color: #34415f;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .participant:hover, .participant.selected { border-color: #9aa8ff; background: #f0f2ff; }
+    .participant.selected { color: #4357c5; box-shadow: 0 0 0 2px rgba(89,111,226,.11); }
+    .outcome { border: 1px solid #f5dfda; background: #fff8f6; color: #a44c41; }
+    .outcome.landed { border-color: #ff9a86; background: #ffe7e0; box-shadow: 0 0 0 3px rgba(255,118,94,.12); }
+
+    .ladder-wrap {
+      margin: 6px 0;
+      padding: 4px 0;
+      overflow: hidden;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fbfcff, #f4f6fb);
+    }
+    #ladder {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .rail { stroke: #b4bfd1; stroke-width: 5; stroke-linecap: round; }
+    .rung { stroke: #8897b0; stroke-width: 5; stroke-linecap: round; }
+    .route {
+      fill: none;
+      stroke: var(--orange);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      filter: drop-shadow(0 2px 4px rgba(240,68,82,.45));
+    }
+
+    .results {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid #e5e8f3;
+      border-radius: 13px;
+      background: #fbfcff;
+    }
+    .results.visible { display: block; }
+    .results h3 { margin: 0 0 8px; font-size: 14px; }
+    .result-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; }
+    .result-item { padding: 8px 10px; border-radius: 8px; background: #f0f2ff; color: #40518f; font-size: 12px; font-weight: 700; }
+
+    .roulette-panel { padding-top: 6px; }
+    .roulette-wrapper {
+      position: relative;
+      width: min(100%, 410px);
+      aspect-ratio: 1;
+      margin: 18px auto;
+    }
+    #rouletteCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      filter: drop-shadow(0 10px 15px rgba(43,54,93,.15));
+    }
+    .pointer {
+      position: absolute;
+      z-index: 1;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-top: 25px solid var(--orange);
+      border-right: 17px solid transparent;
+      border-left: 17px solid transparent;
+      filter: drop-shadow(0 3px 3px rgba(38,50,74,.22));
+    }
+    .roulette-result {
+      display: none;
+      width: min(100%, 410px);
+      margin: 0 auto;
+      padding: 15px;
+      border: 1px solid #ffd3c9;
+      border-radius: 13px;
+      background: #fff5f2;
+      color: #a44c41;
+      font-size: 16px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .roulette-result.visible { display: block; }
+
+    @media (max-width: 560px) {
+      body { padding: 12px 9px; }
+      .app { border-radius: 20px; }
+      header { padding: 19px 17px 14px; }
+      .tabs { margin: 0 12px 12px; }
+      .setup { margin: 0 12px; padding: 13px; }
+      .inputs { grid-template-columns: 1fr; gap: 10px; }
+      .field textarea { min-height: 64px; }
+      .actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .button { padding: 0 10px; font-size: 12px; }
+      .board-section { padding: 16px 12px 18px; }
+      .board-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+      .status { font-size: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+    :root {
+      color: #24231f;
+      background: #e6e1d5;
+      --blue: #d94f36;
+      --blue-dark: #b93e2a;
+      --orange: #e43232;
+      --line: #666258;
+      --muted: #716d62;
+    }
+
+    body {
+      display: block;
+      padding: 32px 20px;
+      background-color: #e6e1d5;
+      background-image: radial-gradient(rgba(40,37,29,.13) .7px, transparent .7px);
+      background-size: 7px 7px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
+      grid-template-areas:
+        "header header"
+        "tabs tabs"
+        "setup board";
+      width: min(100%, 1120px);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid #272620;
+      border-radius: 3px;
+      background: #f7f3e8;
+      box-shadow: 8px 8px 0 #292820;
+    }
+
+    header {
+      grid-area: header;
+      min-height: 148px;
+      padding: 27px 32px;
+      background: #24231f;
+      color: #f7f3e8;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #e7aa64;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .18em;
+    }
+    .eyebrow span { padding: 0 5px; color: #e25239; }
+    h1 {
+      color: #f7f3e8;
+      font-family: Georgia, "Noto Serif KR", "Malgun Gothic", serif;
+      font-size: clamp(29px, 5vw, 39px);
+      letter-spacing: -.06em;
+      line-height: 1.15;
+    }
+    .title-divider { color: #e25239; }
+    .subtitle { margin-top: 8px; color: #c9c4b8; font-size: 13px; }
+    .header-icon {
+      width: 78px;
+      height: 78px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid #6b675d;
+      border-radius: 50%;
+      background: transparent;
+      color: #e7aa64;
+      font-family: Georgia, serif;
+      font-size: 12px;
+      letter-spacing: .1em;
+    }
+    .header-icon span { font-size: 8px; }
+    .header-icon strong { font-size: 25px; line-height: .8; }
+
+    .tabs {
+      grid-area: tabs;
+      display: flex;
+      gap: 0;
+      margin: 0;
+      padding: 0 28px;
+      border-bottom: 1px solid #c9c3b5;
+      border-radius: 0;
+      background: #f7f3e8;
+    }
+    .tab-button {
+      min-height: 55px;
+      padding: 0 19px;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      color: #777267;
+      font-size: 14px;
+      text-align: left;
+    }
+    .tab-button.active {
+      border-bottom-color: #d94f36;
+      background: transparent;
+      color: #24231f;
+      box-shadow: none;
+    }
+    .tab-index {
+      margin-right: 8px;
+      color: #d94f36;
+      font-family: Georgia, serif;
+      font-size: 11px;
+    }
+    .tab-button:disabled { opacity: .6; cursor: wait; }
+
+    .setup {
+      grid-area: setup;
+      align-self: stretch;
+      margin: 0;
+      padding: 25px 22px;
+      border: 0;
+      border-right: 1px solid #c9c3b5;
+      border-radius: 0;
+      background: #eee9dc;
+    }
+    .inputs { grid-template-columns: 1fr; gap: 17px; }
+    .field { gap: 8px; }
+    .field label { color: #333128; font-size: 12px; letter-spacing: .04em; }
+    .field textarea {
+      min-height: 98px;
+      border: 1px solid #aaa596;
+      border-radius: 2px;
+      background: #fffdf7;
+      color: #27261f;
+      font-size: 14px;
+    }
+    .field textarea:focus { border-color: #d94f36; box-shadow: 3px 3px 0 rgba(217,79,54,.2); }
+    .helper { color: #716d62; font-size: 11px; }
+
+    .actions { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 19px; }
+    .button {
+      min-height: 45px;
+      border-radius: 2px;
+      font-size: 13px;
+      letter-spacing: .01em;
+    }
+    .button:hover { transform: translate(-1px,-1px); }
+    .button.primary {
+      background: #282720;
+      color: #fffaf0;
+      box-shadow: 4px 4px 0 #d94f36;
+    }
+    .button.primary:hover { background: #413f35; }
+    .button.secondary { border: 1px solid #797569; background: transparent; color: #302f28; }
+    .button:focus-visible, .participant:focus-visible { outline-color: #d94f36; }
+
+    .board-section {
+      grid-area: board;
+      min-width: 0;
+      padding: 25px 28px 30px;
+    }
+    .board-heading { align-items: baseline; margin-bottom: 13px; }
+    .board-heading h2 {
+      font-family: Georgia, "Noto Serif KR", "Malgun Gothic", serif;
+      font-size: 19px;
+      letter-spacing: -.03em;
+    }
+    .board-heading span { color: #716d62; font-size: 11px; }
+    .status {
+      min-height: 0;
+      padding: 10px 12px;
+      border-left: 3px solid #d94f36;
+      border-radius: 0;
+      background: #eee9dc;
+      color: #35332c;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status.error { background: #f5e1d9; color: #9d3327; }
+
+    .labels { gap: 7px; }
+    .participant, .outcome {
+      min-height: 42px;
+      border-radius: 2px;
+      font-size: clamp(10px, 1.55vw, 13px);
+    }
+    .participant {
+      border: 1px solid #918c7e;
+      background: #fffdf7;
+      color: #302f28;
+    }
+    .participant:hover { border-color: #292820; background: #f3ead2; }
+    .participant.selected {
+      border-color: #d94f36;
+      background: #f8ddc8;
+      color: #812c20;
+      box-shadow: 2px 2px 0 #d94f36;
+    }
+    .outcome { border: 1px solid #9a9587; background: #e8e4d7; color: #302f28; }
+    .outcome.landed { border-color: #d94f36; background: #f3d9bd; box-shadow: 2px 2px 0 #d94f36; }
+
+    .ladder-wrap {
+      margin: 8px 0;
+      padding: 8px 0;
+      border: 1px solid #d4cebf;
+      border-radius: 2px;
+      background: #fffdf7;
+    }
+    .rail { stroke: #b5b0a4; stroke-width: 4; }
+    .rung { stroke: #69665d; stroke-width: 4; }
+    .route { stroke-width: 7; filter: none; }
+
+    .results {
+      margin-top: 13px;
+      padding: 13px;
+      border: 1px solid #aaa596;
+      border-radius: 2px;
+      background: #f0ecdf;
+    }
+    .results h3 {
+      font-family: Georgia, "Noto Serif KR", serif;
+      font-size: 14px;
+    }
+    .result-list { gap: 7px; }
+    .result-item {
+      border-left: 2px solid #d94f36;
+      border-radius: 0;
+      background: #fffdf7;
+      color: #302f28;
+    }
+
+    .roulette-panel { padding-top: 0; }
+    .roulette-wrapper { width: min(100%, 390px); margin: 22px auto; }
+    #rouletteCanvas { filter: none; }
+    .pointer { border-top-color: #d94f36; filter: none; }
+    .roulette-result {
+      border: 1px solid #282720;
+      border-radius: 2px;
+      background: #282720;
+      color: #f4c66b;
+      font-family: Georgia, "Noto Serif KR", serif;
+      font-size: 18px;
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 20px 14px; }
+      .app {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "header" "tabs" "setup" "board";
+      }
+      .setup { border-right: 0; border-bottom: 1px solid #c9c3b5; }
+      .inputs { grid-template-columns: 1fr 1fr; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .board-section { padding: 22px; }
+    }
+
+    @media (max-width: 560px) {
+      body { padding: 10px; }
+      .app { box-shadow: 4px 4px 0 #292820; }
+      header { min-height: 125px; padding: 20px 18px; }
+      .header-icon { width: 60px; height: 60px; }
+      .header-icon strong { font-size: 20px; }
+      .tabs { padding: 0 12px; }
+      .tab-button { min-height: 49px; padding: 0 10px; font-size: 12px; }
+      .setup { padding: 16px; }
+      .inputs { grid-template-columns: 1fr; gap: 12px; }
+      .field textarea { min-height: 66px; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .button { min-height: 43px; padding: 0 8px; font-size: 11px; }
+      .board-section { padding: 18px 14px 22px; }
+      .board-heading { gap: 4px; }
+      .board-heading span { font-size: 10px; }
+      .roulette-wrapper { width: min(100%, 340px); }
+    }
+
+    :root {
+      --theme-page: #e6e1d5;
+      --theme-dot: rgba(40,37,29,.13);
+      --theme-surface: #f7f3e8;
+      --theme-panel: #eee9dc;
+      --theme-ink: #24231f;
+      --theme-muted: #716d62;
+      --theme-line: #c9c3b5;
+      --theme-accent: #d94f36;
+      --theme-accent-dark: #b93e2a;
+      --theme-accent-soft: #f8ddc8;
+      --theme-header: #24231f;
+      --theme-header-ink: #f7f3e8;
+      --theme-header-muted: #c9c4b8;
+      --theme-field: #fffdf7;
+      --theme-field-line: #aaa596;
+      --theme-status: #eee9dc;
+      --theme-rail: #b5b0a4;
+      --theme-rung: #69665d;
+      --theme-result: #f0ecdf;
+      --theme-result-ink: #302f28;
+      --theme-highlight: #e7aa64;
+      --theme-button: #282720;
+      --theme-button-ink: #fffaf0;
+      --theme-button-shadow: #d94f36;
+      --theme-font: "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --theme-display-font: "Batang", "Noto Serif KR", serif;
+    }
+
+    body {
+      color: var(--theme-ink);
+      background-color: var(--theme-page);
+      background-image: radial-gradient(var(--theme-dot) .7px, transparent .7px);
+      --blue: var(--theme-accent);
+      --blue-dark: var(--theme-accent-dark);
+      --orange: var(--theme-accent);
+      --muted: var(--theme-muted);
+    }
+    body[data-theme="midnight"] {
+      --theme-page: #15191f; --theme-dot: rgba(255,255,255,.08); --theme-surface: #232831;
+      --theme-panel: #2b3038; --theme-ink: #f2eee5; --theme-muted: #b1b5ba; --theme-line: #484e57;
+      --theme-accent: #ff8068; --theme-accent-dark: #e65d46; --theme-accent-soft: #493034;
+      --theme-header: #101318; --theme-header-ink: #f2eee5; --theme-header-muted: #c4c6c8;
+      --theme-field: #1d2229; --theme-field-line: #565c65; --theme-status: #30353d;
+      --theme-rail: #5c626b; --theme-rung: #a8adb3; --theme-result: #30353d; --theme-result-ink: #f2eee5;
+      --theme-highlight: #f5c46b; --theme-button: #ff8068; --theme-button-ink: #211b19; --theme-button-shadow: #101318;
+    }
+    body[data-theme="ocean"] {
+      --theme-page: #dcebe8; --theme-dot: rgba(22,74,69,.12); --theme-surface: #f2f7f2;
+      --theme-panel: #e6efeb; --theme-ink: #1d3532; --theme-muted: #607875; --theme-line: #b3c9c1;
+      --theme-accent: #147c77; --theme-accent-dark: #0d625e; --theme-accent-soft: #cfe7df;
+      --theme-header: #173a37; --theme-header-ink: #f1f7ed; --theme-header-muted: #bad1c9;
+      --theme-field: #fbfffb; --theme-field-line: #a8bdb4; --theme-status: #e3efea;
+      --theme-rail: #a9beb5; --theme-rung: #4a6f68; --theme-result: #e6f0eb; --theme-result-ink: #1d3532;
+      --theme-highlight: #e4c477; --theme-button: #214b46; --theme-button-ink: #f1f7ed; --theme-button-shadow: #147c77;
+    }
+    body[data-theme="forest"] {
+      --theme-page: #e3e7d8; --theme-dot: rgba(39,61,36,.12); --theme-surface: #f5f4e8;
+      --theme-panel: #e9ebdc; --theme-ink: #283329; --theme-muted: #6d7767; --theme-line: #c2c7b2;
+      --theme-accent: #587d43; --theme-accent-dark: #3e6030; --theme-accent-soft: #d9e3ca;
+      --theme-header: #28372d; --theme-header-ink: #f5f4e8; --theme-header-muted: #c3cfba;
+      --theme-field: #fffef7; --theme-field-line: #b2b99f; --theme-status: #e9ecdf;
+      --theme-rail: #b2b89f; --theme-rung: #58664f; --theme-result: #e8ecdf; --theme-result-ink: #283329;
+      --theme-highlight: #e6bd64; --theme-button: #344735; --theme-button-ink: #f5f4e8; --theme-button-shadow: #bd7651;
+    }
+    body[data-theme="lavender"] {
+      --theme-page: #e7e1ef; --theme-dot: rgba(60,47,83,.12); --theme-surface: #f8f4fb;
+      --theme-panel: #eee8f2; --theme-ink: #332b3c; --theme-muted: #776d81; --theme-line: #c9bfd2;
+      --theme-accent: #855da0; --theme-accent-dark: #68477f; --theme-accent-soft: #e5d7ed;
+      --theme-header: #342940; --theme-header-ink: #faf4fb; --theme-header-muted: #d2c4dc;
+      --theme-field: #fffaff; --theme-field-line: #bfb2ca; --theme-status: #eee8f3;
+      --theme-rail: #b9aec3; --theme-rung: #6f617a; --theme-result: #eee8f3; --theme-result-ink: #332b3c;
+      --theme-highlight: #e9bd73; --theme-button: #45344f; --theme-button-ink: #faf4fb; --theme-button-shadow: #a46d9c;
+    }
+    body[data-theme="sunset"] {
+      --theme-page: #f2e1d3; --theme-dot: rgba(87,48,30,.12); --theme-surface: #fff6eb;
+      --theme-panel: #f3e6d8; --theme-ink: #3d2c22; --theme-muted: #806b5d; --theme-line: #d9c1ae;
+      --theme-accent: #d36532; --theme-accent-dark: #ad4b25; --theme-accent-soft: #f5d6bd;
+      --theme-header: #3b2b25; --theme-header-ink: #fff4e6; --theme-header-muted: #d9c0ad;
+      --theme-field: #fffbf3; --theme-field-line: #c9aa92; --theme-status: #f2e5d7;
+      --theme-rail: #c2a992; --theme-rung: #735646; --theme-result: #f2e5d7; --theme-result-ink: #3d2c22;
+      --theme-highlight: #f0bd64; --theme-button: #52382b; --theme-button-ink: #fff4e6; --theme-button-shadow: #d36532;
+    }
+    body[data-theme="cherry"] {
+      --theme-page: #f0dfdf; --theme-dot: rgba(78,35,43,.12); --theme-surface: #fff5f0;
+      --theme-panel: #f1e2df; --theme-ink: #3e292e; --theme-muted: #80666b; --theme-line: #d5b9b8;
+      --theme-accent: #bf4c5c; --theme-accent-dark: #9e3748; --theme-accent-soft: #f3d4d4;
+      --theme-header: #3d292e; --theme-header-ink: #fff4ed; --theme-header-muted: #d7babb;
+      --theme-field: #fffaf6; --theme-field-line: #c7a6a8; --theme-status: #f1e2df;
+      --theme-rail: #c1a6a7; --theme-rung: #71535a; --theme-result: #f3e2df; --theme-result-ink: #3e292e;
+      --theme-highlight: #efbd70; --theme-button: #512e36; --theme-button-ink: #fff4ed; --theme-button-shadow: #bf4c5c;
+    }
+    body[data-theme="lemon"] {
+      --theme-page: #eee9c9; --theme-dot: rgba(68,59,23,.12); --theme-surface: #fffbe4;
+      --theme-panel: #f1eccf; --theme-ink: #39351f; --theme-muted: #78704b; --theme-line: #d2c99e;
+      --theme-accent: #a58216; --theme-accent-dark: #80630b; --theme-accent-soft: #f1e7a9;
+      --theme-header: #37331e; --theme-header-ink: #fffbe4; --theme-header-muted: #d7d0a8;
+      --theme-field: #fffef2; --theme-field-line: #c7bb83; --theme-status: #f1eccf;
+      --theme-rail: #c3bb91; --theme-rung: #716746; --theme-result: #f1eccf; --theme-result-ink: #39351f;
+      --theme-highlight: #e6bc50; --theme-button: #45401f; --theme-button-ink: #fffbe4; --theme-button-shadow: #a58216;
+    }
+    body[data-theme="mono"] {
+      --theme-page: #dedede; --theme-dot: rgba(0,0,0,.12); --theme-surface: #f7f7f7;
+      --theme-panel: #e9e9e9; --theme-ink: #171717; --theme-muted: #666;
+      --theme-line: #aaa; --theme-accent: #222; --theme-accent-dark: #000; --theme-accent-soft: #ddd;
+      --theme-header: #171717; --theme-header-ink: #fff; --theme-header-muted: #ccc;
+      --theme-field: #fff; --theme-field-line: #888; --theme-status: #e9e9e9;
+      --theme-rail: #aaa; --theme-rung: #444; --theme-result: #e9e9e9; --theme-result-ink: #171717;
+      --theme-highlight: #ddd; --theme-button: #171717; --theme-button-ink: #fff; --theme-button-shadow: #777;
+    }
+    body[data-theme="arcade"] {
+      --theme-page: #171324; --theme-dot: rgba(228,211,255,.1); --theme-surface: #241e35;
+      --theme-panel: #2e2740; --theme-ink: #f3ebff; --theme-muted: #c0b3d2; --theme-line: #55486c;
+      --theme-accent: #ec63c4; --theme-accent-dark: #c43a9b; --theme-accent-soft: #493052;
+      --theme-header: #120f1d; --theme-header-ink: #f7efff; --theme-header-muted: #c6b8d8;
+      --theme-field: #211b31; --theme-field-line: #625474; --theme-status: #30283e;
+      --theme-rail: #625774; --theme-rung: #b8a8ca; --theme-result: #30283e; --theme-result-ink: #f3ebff;
+      --theme-highlight: #72e2e0; --theme-button: #ec63c4; --theme-button-ink: #21142c; --theme-button-shadow: #72e2e0;
+    }
+    body[data-theme="paper"] { --theme-font: "Noto Sans KR", "Malgun Gothic", sans-serif; --theme-display-font: "Batang", "Noto Serif KR", serif; }
+    body[data-theme="midnight"] { --theme-font: "Trebuchet MS", "Malgun Gothic", sans-serif; --theme-display-font: "Georgia", "Batang", serif; }
+    body[data-theme="ocean"] { --theme-font: "Verdana", "Malgun Gothic", sans-serif; --theme-display-font: "Malgun Gothic", sans-serif; }
+    body[data-theme="forest"] { --theme-font: "Georgia", "Batang", serif; --theme-display-font: "Batang", "Noto Serif KR", serif; }
+    body[data-theme="lavender"] { --theme-font: "Palatino Linotype", "Malgun Gothic", serif; --theme-display-font: "Gungsuh", "Batang", serif; }
+    body[data-theme="sunset"] { --theme-font: "Arial", "Malgun Gothic", sans-serif; --theme-display-font: "Georgia", "Malgun Gothic", serif; }
+    body[data-theme="cherry"] { --theme-font: "Trebuchet MS", "Malgun Gothic", sans-serif; --theme-display-font: "Malgun Gothic", sans-serif; }
+    body[data-theme="lemon"] { --theme-font: "Courier New", "Malgun Gothic", monospace; --theme-display-font: "Courier New", "Malgun Gothic", monospace; }
+    body[data-theme="mono"] { --theme-font: "Consolas", "Malgun Gothic", monospace; --theme-display-font: "Consolas", "Malgun Gothic", monospace; }
+    body[data-theme="arcade"] { --theme-font: "Arial Black", "Malgun Gothic", sans-serif; --theme-display-font: "Arial Black", "Malgun Gothic", sans-serif; }
+
+    body {
+      font-family: var(--theme-font);
+      --blue: var(--theme-accent);
+      --blue-dark: var(--theme-accent-dark);
+      --orange: var(--theme-accent);
+    }
+    h1, .board-heading h2 { font-family: var(--theme-display-font); }
+    .theme-toggle, .theme-popover, .theme-apply { font-family: var(--theme-font); }
+    .app { border-color: var(--theme-ink); background: var(--theme-surface); box-shadow: 8px 8px 0 var(--theme-ink); }
+    header { background: var(--theme-header); color: var(--theme-header-ink); }
+    .eyebrow, .header-icon { color: var(--theme-highlight); }
+    .eyebrow span, .title-divider { color: var(--theme-accent); }
+    h1 { color: var(--theme-header-ink); }
+    .subtitle { color: var(--theme-header-muted); }
+    .header-icon { border-color: var(--theme-line); }
+    .tabs { border-color: var(--theme-line); background: var(--theme-surface); }
+    .tab-button { color: var(--theme-muted); }
+    .tab-button.active { border-bottom-color: var(--theme-accent); color: var(--theme-ink); }
+    .tab-index { color: var(--theme-accent); }
+    .setup { border-color: var(--theme-line); background: var(--theme-panel); }
+    .field label { color: var(--theme-ink); }
+    .field textarea { border-color: var(--theme-field-line); background: var(--theme-field); color: var(--theme-ink); }
+    .field textarea:focus { border-color: var(--theme-accent); box-shadow: 3px 3px 0 var(--theme-accent-soft); }
+    .helper, .board-heading span { color: var(--theme-muted); }
+    .button.primary { background: var(--theme-button); color: var(--theme-button-ink); box-shadow: 4px 4px 0 var(--theme-button-shadow); }
+    .button.primary:hover { background: var(--theme-accent-dark); }
+    .button.secondary { border-color: var(--theme-line); color: var(--theme-ink); }
+    .button:focus-visible, .participant:focus-visible { outline-color: var(--theme-accent); }
+    .status { border-left-color: var(--theme-accent); background: var(--theme-status); color: var(--theme-ink); }
+    .status.error { background: var(--theme-accent-soft); color: var(--theme-accent-dark); }
+    .participant { border-color: var(--theme-field-line); background: var(--theme-field); color: var(--theme-ink); }
+    .participant:hover { border-color: var(--theme-ink); background: var(--theme-accent-soft); }
+    .participant.selected { border-color: var(--theme-accent); background: var(--theme-accent-soft); color: var(--theme-ink); box-shadow: 2px 2px 0 var(--theme-accent); }
+    .outcome { border-color: var(--theme-line); background: var(--theme-panel); color: var(--theme-ink); }
+    .outcome.landed { border-color: var(--theme-accent); background: var(--theme-accent-soft); box-shadow: 2px 2px 0 var(--theme-accent); }
+    .ladder-wrap { border-color: var(--theme-line); background: var(--theme-field); }
+    .rail { stroke: var(--theme-rail); }
+    .rung { stroke: var(--theme-rung); }
+    .route { stroke: var(--theme-accent); }
+    .results { border-color: var(--theme-line); background: var(--theme-result); }
+    .result-item { border-left-color: var(--theme-accent); background: var(--theme-surface); color: var(--theme-result-ink); }
+    .roulette-result { border-color: var(--theme-ink); background: var(--theme-header); color: var(--theme-highlight); }
+
+    .theme-picker { position: relative; z-index: 20; flex: 0 0 auto; }
+    .theme-toggle {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--theme-line);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--theme-header-ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .theme-toggle:hover { border-color: var(--theme-highlight); }
+    .theme-toggle:focus-visible, .theme-apply:focus-visible, .theme-option input:focus-visible + .theme-choice {
+      outline: 2px solid var(--theme-highlight);
+      outline-offset: 2px;
+    }
+    .theme-toggle-swatch, .theme-swatch {
+      width: 15px;
+      height: 15px;
+      flex: 0 0 auto;
+      border: 1px solid rgba(0,0,0,.22);
+      background: #d94f36;
+    }
+    .theme-chevron { color: var(--theme-highlight); font-size: 16px; }
+    .theme-popover {
+      position: absolute;
+      top: calc(100% + 9px);
+      right: 0;
+      z-index: 30;
+      width: min(300px, calc(100vw - 32px));
+      padding: 13px;
+      border: 1px solid var(--theme-ink);
+      border-radius: 2px;
+      background: var(--theme-surface);
+      color: var(--theme-ink);
+      box-shadow: 5px 5px 0 var(--theme-accent);
+    }
+    .theme-popover-title { display: grid; gap: 3px; margin-bottom: 10px; }
+    .theme-popover-title strong { font-size: 13px; }
+    .theme-popover-title span, .theme-feedback { color: var(--theme-muted); font-size: 10px; }
+    .theme-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      max-height: min(56vh, 470px);
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-color: var(--theme-line) transparent;
+    }
+    .theme-option { position: relative; display: block; cursor: pointer; }
+    .theme-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .theme-choice {
+      display: grid;
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid var(--theme-line);
+      background: var(--theme-panel);
+    }
+    .theme-option input:checked + .theme-choice { border-color: var(--theme-accent); background: var(--theme-accent-soft); }
+    .theme-option:hover .theme-choice { border-color: var(--theme-accent); }
+    .theme-preview {
+      display: block;
+      height: 53px;
+      overflow: hidden;
+      border: 1px solid var(--preview-line);
+      background: var(--preview-surface);
+    }
+    .theme-preview-header {
+      height: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5px;
+      background: var(--preview-header);
+      color: var(--preview-ink);
+    }
+    .theme-preview-title { font-family: var(--preview-font); font-size: 6px; font-weight: 800; white-space: nowrap; }
+    .theme-preview-badge { color: var(--preview-accent); font: 700 6px Georgia, serif; }
+    .theme-preview-body { height: 36px; display: grid; grid-template-columns: 32% 1fr; gap: 5px; padding: 4px; }
+    .theme-preview-form { display: grid; align-content: center; gap: 3px; padding: 3px; background: var(--preview-panel); }
+    .theme-preview-line { height: 3px; background: var(--preview-line); opacity: .8; }
+    .theme-preview-button { height: 5px; margin-top: 1px; background: var(--preview-accent); }
+    .theme-preview-ladder {
+      position: relative;
+      background:
+        linear-gradient(90deg, transparent 12%, var(--preview-line) 12% 14%, transparent 14% 48%, var(--preview-line) 48% 50%, transparent 50% 84%, var(--preview-line) 84% 86%, transparent 86%),
+        linear-gradient(var(--preview-line),var(--preview-line)) 13% 25% / 36% 1px no-repeat,
+        linear-gradient(var(--preview-line),var(--preview-line)) 49% 55% / 36% 1px no-repeat,
+        linear-gradient(var(--preview-line),var(--preview-line)) 13% 82% / 36% 1px no-repeat,
+        var(--preview-surface);
+    }
+    .theme-preview-ladder::after {
+      position: absolute;
+      top: 72%;
+      left: 13%;
+      width: 73%;
+      height: 2px;
+      background: var(--preview-accent);
+      content: "";
+    }
+    .theme-choice-details { display: flex; align-items: center; gap: 6px; min-height: 18px; }
+    .theme-choice-name { overflow: hidden; color: var(--theme-ink); font-size: 9px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .theme-swatch { width: 17px; height: 17px; }
+    .theme-feedback { min-height: 13px; margin: 9px 0 7px; }
+    .theme-apply {
+      width: 100%;
+      min-height: 36px;
+      border: 0;
+      border-radius: 2px;
+      background: var(--theme-button);
+      color: var(--theme-button-ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .theme-apply:hover { background: var(--theme-accent-dark); }
+    .reveal-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 10px;
+      border: 1px solid var(--theme-line);
+      background: var(--theme-panel);
+    }
+    .reveal-mode-label { color: var(--theme-muted); font-size: 11px; font-weight: 800; }
+    .reveal-mode-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .reveal-mode-button {
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--theme-line);
+      background: var(--theme-surface);
+      color: var(--theme-ink);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .reveal-mode-button[aria-pressed="true"] { border-color: var(--theme-accent); background: var(--theme-accent-soft); }
+    .reveal-mode-button:focus-visible, .reveal-controls .button:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
+    .reveal-controls .button { min-height: 34px; padding: 0 10px; font-size: 11px; }
+    .reveal-controls .button:disabled { cursor: default; }
+    .participant:disabled { cursor: default; opacity: .7; }
+    .draw-settings {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px solid var(--theme-line);
+    }
+    .exclude-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .exclude-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .toggle-track {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex: 0 0 auto;
+      border: 1px solid var(--theme-line);
+      border-radius: 12px;
+      background: var(--theme-surface);
+      transition: background .15s ease;
+    }
+    .toggle-track::after {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--theme-muted);
+      content: "";
+      transition: transform .15s ease, background .15s ease;
+    }
+    .exclude-toggle input:checked + .toggle-track { border-color: var(--theme-accent); background: var(--theme-accent); }
+    .exclude-toggle input:checked + .toggle-track::after { transform: translateX(16px); background: var(--theme-button-ink); }
+    .exclude-toggle input:focus-visible + .toggle-track { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
+    .exclude-copy { display: grid; gap: 2px; }
+    .exclude-copy strong { color: var(--theme-ink); font-size: 11px; }
+    .exclude-copy small, .drawn-summary { color: var(--theme-muted); font-size: 10px; }
+    .drawn-summary { margin: 0; }
+    .draw-settings .button { min-height: 30px; margin-left: auto; padding: 0 8px; font-size: 10px; }
+    @media (max-width: 560px) {
+      .reveal-controls { align-items: stretch; }
+      .reveal-mode-label { width: 100%; }
+      .reveal-mode-group { flex: 1 1 100%; }
+      .reveal-mode-button { flex: 1; min-height: 38px; padding: 0 6px; font-size: 10px; }
+      .reveal-controls .button { width: 100%; }
+      .draw-settings { align-items: flex-start; }
+      .drawn-summary { width: 100%; }
+      .draw-settings .button { margin-left: 0; }
+    }
+
+    @media (max-width: 560px) {
+      .theme-toggle { min-height: 38px; padding: 0 8px; }
+      .theme-popover { width: min(280px, calc(100vw - 28px)); }
+      .theme-preview { height: 47px; }
+      .theme-preview-body { height: 30px; }
+      .theme-choice-name { font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <p class="eyebrow">GAME NIGHT <span>·</span> PICK YOUR LUCK</p>
+        <h1>사다리 타기 <span class="title-divider">/</span> 룰렛</h1>
+        <p class="subtitle">오늘의 순서를 정하는 작은 게임.</p>
+      </div>
+      <div class="theme-picker" id="themePicker">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="테마 선택 열기" aria-expanded="false" aria-controls="themePopover">
+          <span class="theme-toggle-swatch" id="currentThemeSwatch" aria-hidden="true"></span>
+          테마 <span class="theme-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <section class="theme-popover is-hidden" id="themePopover" aria-label="테마 선택">
+          <div class="theme-popover-title">
+            <strong>테마 선택</strong>
+            <span>원하는 분위기를 골라보세요</span>
+          </div>
+          <div class="theme-options" id="themeOptions"></div>
+          <p class="theme-feedback" id="themeFeedback" aria-live="polite">선택 후 변경을 눌러 적용하세요.</p>
+          <button class="theme-apply" id="applyTheme" type="button">변경</button>
+        </section>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="추첨 방식">
+      <button class="tab-button active" id="ladderTab" type="button" aria-pressed="true"><span class="tab-index">01</span> 사다리 타기</button>
+      <button class="tab-button" id="rouletteTab" type="button" aria-pressed="false"><span class="tab-index">02</span> 룰렛</button>
+    </nav>
+
+    <section class="setup" aria-label="참가자와 결과 설정">
+      <div class="inputs">
+        <div class="field">
+          <label for="participantsInput">참가자</label>
+          <textarea id="participantsInput" spellcheck="false">민수, 영희, 지수, 하늘, 준호</textarea>
+          <span class="helper">쉼표 또는 줄바꿈으로 구분해 주세요. 2~12명</span>
+        </div>
+        <div class="field" id="outcomesField">
+          <label for="outcomesInput">도착 결과</label>
+          <textarea id="outcomesInput" spellcheck="false">커피, 간식, 당첨, 꽝, 꽝</textarea>
+          <span class="helper">참가자 수와 같은 개수로 입력해 주세요.</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="button primary" id="buildButton" type="button">새 사다리 만들기</button>
+        <button class="button secondary" id="revealButton" type="button">전체 결과 공개</button>
+        <button class="button primary is-hidden" id="spinButton" type="button">룰렛 돌리기</button>
+      </div>
+      <div class="draw-settings">
+        <label class="exclude-toggle" for="excludeWinnersToggle">
+          <input id="excludeWinnersToggle" type="checkbox">
+          <span class="toggle-track" aria-hidden="true"></span>
+          <span class="exclude-copy">
+            <strong>당첨자 제외</strong>
+            <small>연속 추첨 시 이미 뽑힌 참가자는 제외</small>
+          </span>
+        </label>
+        <p class="drawn-summary" id="drawnSummary" aria-live="polite">아직 뽑힌 참가자가 없어요.</p>
+        <button class="button secondary is-hidden" id="resetDrawnButton" type="button">추첨 기록 초기화</button>
+      </div>
+    </section>
+
+    <section class="board-section" aria-label="추첨 게임판">
+      <div id="ladderPanel">
+        <div class="reveal-controls" id="revealControls">
+          <span class="reveal-mode-label">결과 공개</span>
+          <div class="reveal-mode-group" role="group" aria-label="결과 공개 방식">
+            <button class="reveal-mode-button" id="directRevealMode" type="button" aria-pressed="true">직접 선택해서 공개</button>
+            <button class="reveal-mode-button" id="sequentialRevealMode" type="button" aria-pressed="false">한 명씩 공개</button>
+          </div>
+          <button class="button secondary is-hidden" id="nextRevealButton" type="button" disabled>다음 결과 공개</button>
+        </div>
+        <div class="board-heading">
+          <h2>참가자를 눌러 출발!</h2>
+          <span>사다리는 새로 만들 때마다 무작위로 섞여요.</span>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite">사다리를 준비하고 있어요.</p>
+        <div class="labels" id="participantLabels" aria-label="출발 참가자"></div>
+        <div class="ladder-wrap">
+          <svg id="ladder" viewBox="0 0 1000 460" role="img" aria-label="참가자별 사다리 경로"></svg>
+        </div>
+        <div class="labels" id="outcomeLabels" aria-label="도착 결과"></div>
+        <section class="results" id="results" aria-live="polite">
+          <h3>결과</h3>
+          <div class="result-list" id="resultList"></div>
+        </section>
+      </div>
+
+      <div class="roulette-panel is-hidden" id="roulettePanel">
+        <div class="board-heading">
+          <h2>누가 당첨될까요?</h2>
+          <span>참가자 목록에서 한 명을 무작위로 뽑아요.</span>
+        </div>
+        <p class="status" id="rouletteStatus" role="status" aria-live="polite">룰렛을 돌려 보세요.</p>
+        <div class="roulette-wrapper">
+          <span class="pointer" aria-hidden="true"></span>
+          <canvas id="rouletteCanvas" width="600" height="600" role="img" aria-label="참가자 룰렛"></canvas>
+        </div>
+        <div class="roulette-result" id="rouletteResult" role="status" aria-live="polite"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const svgNamespace = "http://www.w3.org/2000/svg";
+      const width = 1000;
+      const height = 460;
+      const participantsInput = document.getElementById("participantsInput");
+      const outcomesInput = document.getElementById("outcomesInput");
+      const participantLabels = document.getElementById("participantLabels");
+      const outcomeLabels = document.getElementById("outcomeLabels");
+      const ladderSvg = document.getElementById("ladder");
+      const status = document.getElementById("status");
+      const rouletteStatus = document.getElementById("rouletteStatus");
+      const results = document.getElementById("results");
+      const resultList = document.getElementById("resultList");
+      const rouletteCanvas = document.getElementById("rouletteCanvas");
+      const rouletteContext = rouletteCanvas.getContext("2d");
+      const rouletteResult = document.getElementById("rouletteResult");
+      const spinButton = document.getElementById("spinButton");
+      const ladderPanel = document.getElementById("ladderPanel");
+      const roulettePanel = document.getElementById("roulettePanel");
+      const outcomesField = document.getElementById("outcomesField");
+      const buildButton = document.getElementById("buildButton");
+      const revealButton = document.getElementById("revealButton");
+      const directRevealMode = document.getElementById("directRevealMode");
+      const sequentialRevealMode = document.getElementById("sequentialRevealMode");
+      const nextRevealButton = document.getElementById("nextRevealButton");
+      const excludeWinnersToggle = document.getElementById("excludeWinnersToggle");
+      const drawnSummary = document.getElementById("drawnSummary");
+      const resetDrawnButton = document.getElementById("resetDrawnButton");
+      const ladderTab = document.getElementById("ladderTab");
+      const rouletteTab = document.getElementById("rouletteTab");
+      let participants = [];
+      let outcomes = [];
+      let rungs = [];
+      let destinations = [];
+      let routeElements = [];
+      let finishTimer;
+      let wheelRotation = 0;
+      let isSpinning = false;
+      let isTracing = false;
+      let revealMode = "direct";
+      let nextRevealIndex = 0;
+      let lastSequentialIndex = -1;
+      const revealedIndices = new Set();
+      const ladderDrawnParticipants = new Set();
+      const rouletteDrawnParticipants = new Set();
+      const themes = [
+        { id: "paper", name: "종이와 잉크", color: "#d94f36", preview: ["#24231f", "#f7f3e8", "#eee9dc", "#24231f", "#69665d", "Georgia, serif"] },
+        { id: "midnight", name: "한밤의 무대", color: "#ff8068", preview: ["#101318", "#232831", "#2b3038", "#f2eee5", "#a8adb3", '"Trebuchet MS", sans-serif'] },
+        { id: "ocean", name: "바다 유리", color: "#147c77", preview: ["#173a37", "#f2f7f2", "#e6efeb", "#1d3532", "#4a6f68", '"Trebuchet MS", sans-serif'] },
+        { id: "forest", name: "숲속 캠프", color: "#587d43", preview: ["#28372d", "#f5f4e8", "#e9ebdc", "#283329", "#58664f", '"Noto Serif KR", serif'] },
+        { id: "lavender", name: "라벤더 노트", color: "#855da0", preview: ["#342940", "#f8f4fb", "#eee8f2", "#332b3c", "#6f617a", '"Palatino Linotype", serif'] },
+        { id: "sunset", name: "노을 포스터", color: "#d36532", preview: ["#3b2b25", "#fff6eb", "#f3e6d8", "#3d2c22", "#735646", 'Georgia, serif'] },
+        { id: "cherry", name: "체리 소다", color: "#bf4c5c", preview: ["#3d292e", "#fff5f0", "#f1e2df", "#3e292e", "#71535a", '"Trebuchet MS", sans-serif'] },
+        { id: "lemon", name: "레몬 메모", color: "#a58216", preview: ["#37331e", "#fffbe4", "#f1eccf", "#39351f", "#716746", '"Courier New", monospace'] },
+        { id: "mono", name: "흑백 인쇄", color: "#222222", preview: ["#171717", "#f7f7f7", "#e9e9e9", "#171717", "#444444", '"Consolas", monospace'] },
+        { id: "arcade", name: "네온 아케이드", color: "#ec63c4", preview: ["#120f1d", "#241e35", "#2e2740", "#f3ebff", "#b8a8ca", '"Arial Black", sans-serif'] }
+      ];
+      const themePicker = document.getElementById("themePicker");
+      const themeToggle = document.getElementById("themeToggle");
+      const themePopover = document.getElementById("themePopover");
+      const themeOptions = document.getElementById("themeOptions");
+      const themeFeedback = document.getElementById("themeFeedback");
+      const currentThemeSwatch = document.getElementById("currentThemeSwatch");
+      const applyThemeButton = document.getElementById("applyTheme");
+
+      function parseList(value) {
+        return value.split(/[,\n]/).map(item => item.trim()).filter(Boolean);
+      }
+
+      function getRouletteEntries() {
+        const entries = parseList(participantsInput.value);
+        return excludeWinnersToggle.checked
+          ? entries.filter(name => !rouletteDrawnParticipants.has(name))
+          : entries;
+      }
+
+      function updateDrawState() {
+        const isLadder = ladderTab.classList.contains("active");
+        const drawnParticipants = isLadder ? ladderDrawnParticipants : rouletteDrawnParticipants;
+        const entries = parseList(participantsInput.value);
+        const drawnCount = entries.filter(name => drawnParticipants.has(name)).length;
+        const remainingCount = entries.length - (excludeWinnersToggle.checked ? drawnCount : 0);
+        drawnSummary.textContent = drawnCount
+          ? excludeWinnersToggle.checked
+            ? `${drawnCount}명 제외 · ${remainingCount}명 남음`
+            : `${drawnCount}명 추첨 기록 · 제외 꺼짐`
+          : "아직 뽑힌 참가자가 없어요.";
+        resetDrawnButton.classList.toggle("is-hidden", !ladderDrawnParticipants.size && !rouletteDrawnParticipants.size);
+        updateRevealControls();
+        if (!isSpinning) {
+          const rouletteEntries = getRouletteEntries();
+          spinButton.disabled = entries.length < 2 || entries.length > 12 || rouletteEntries.length === 0;
+        }
+      }
+
+      function renderThemeOptions() {
+        themes.forEach(theme => {
+          const label = document.createElement("label");
+          label.className = "theme-option";
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = "theme";
+          radio.value = theme.id;
+          radio.checked = theme.id === document.body.dataset.theme;
+          const choice = document.createElement("span");
+          choice.className = "theme-choice";
+          const preview = document.createElement("span");
+          preview.className = "theme-preview";
+          preview.setAttribute("aria-hidden", "true");
+          ["header", "surface", "panel", "ink", "line", "font"].forEach((property, index) => {
+            preview.style.setProperty(`--preview-${property}`, theme.preview[index]);
+          });
+          preview.style.setProperty("--preview-accent", theme.color);
+          const previewHeader = document.createElement("span");
+          previewHeader.className = "theme-preview-header";
+          const previewTitle = document.createElement("span");
+          previewTitle.className = "theme-preview-title";
+          previewTitle.textContent = "사다리 타기 / 룰렛";
+          const previewBadge = document.createElement("span");
+          previewBadge.className = "theme-preview-badge";
+          previewBadge.textContent = "01";
+          previewHeader.append(previewTitle, previewBadge);
+          const previewBody = document.createElement("span");
+          previewBody.className = "theme-preview-body";
+          const previewForm = document.createElement("span");
+          previewForm.className = "theme-preview-form";
+          const previewLine = document.createElement("span");
+          previewLine.className = "theme-preview-line";
+          const previewButton = document.createElement("span");
+          previewButton.className = "theme-preview-button";
+          previewForm.append(previewLine, previewLine.cloneNode(), previewButton);
+          const previewLadder = document.createElement("span");
+          previewLadder.className = "theme-preview-ladder";
+          previewBody.append(previewForm, previewLadder);
+          preview.append(previewHeader, previewBody);
+          const swatch = document.createElement("span");
+          swatch.className = "theme-swatch";
+          swatch.style.backgroundColor = theme.color;
+          const name = document.createElement("span");
+          name.className = "theme-choice-name";
+          name.textContent = theme.name;
+          const details = document.createElement("span");
+          details.className = "theme-choice-details";
+          details.append(swatch, name);
+          choice.append(preview, details);
+          radio.addEventListener("change", () => {
+            themeFeedback.textContent = `${theme.name} 선택됨 · 변경을 눌러 적용`;
+          });
+          label.append(radio, choice);
+          themeOptions.appendChild(label);
+        });
+      }
+
+      function setThemePopoverOpen(open) {
+        themePopover.classList.toggle("is-hidden", !open);
+        themeToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function applySelectedTheme() {
+        const selected = themeOptions.querySelector('input[name="theme"]:checked');
+        if (!selected) return;
+        const theme = themes.find(item => item.id === selected.value);
+        if (!theme) return;
+        document.body.dataset.theme = theme.id;
+        currentThemeSwatch.style.backgroundColor = theme.color;
+        themeFeedback.textContent = `${theme.name} 테마를 적용했어요.`;
+        setThemePopoverOpen(false);
+      }
+
+      function setStatus(message, isError = false) {
+        [status, rouletteStatus].forEach(element => {
+          element.textContent = message;
+          element.classList.toggle("error", isError);
+        });
+      }
+
+      function switchMode(mode) {
+        if (isSpinning) return;
+        const isLadder = mode === "ladder";
+        clearRoutes();
+        ladderTab.classList.toggle("active", isLadder);
+        ladderTab.setAttribute("aria-pressed", String(isLadder));
+        rouletteTab.classList.toggle("active", !isLadder);
+        rouletteTab.setAttribute("aria-pressed", String(!isLadder));
+        updateDrawState();
+        outcomesField.classList.toggle("is-hidden", !isLadder);
+        buildButton.classList.toggle("is-hidden", !isLadder);
+        revealButton.classList.toggle("is-hidden", !isLadder);
+        spinButton.classList.toggle("is-hidden", isLadder);
+        ladderPanel.classList.toggle("is-hidden", !isLadder);
+        roulettePanel.classList.toggle("is-hidden", isLadder);
+        if (isLadder) {
+          setStatus(revealMode === "sequential"
+            ? "한 명씩 공개를 눌러 다음 결과를 확인하세요."
+            : "사다리에서 확인할 참가자를 눌러 보세요.");
+        } else {
+          rouletteResult.classList.remove("visible");
+          drawWheel();
+          setStatus(getRouletteEntries().length
+            ? `룰렛에서 ${getRouletteEntries().length}명을 추첨할 수 있어요.`
+            : "모든 참가자를 뽑았어요. 추첨 기록을 초기화해 다시 시작하세요.");
+        }
+      }
+
+      function drawWheel() {
+        const allEntries = parseList(participantsInput.value);
+        const entries = getRouletteEntries();
+        const context = rouletteContext;
+        const center = rouletteCanvas.width / 2;
+        const radius = center - 14;
+        const themeFont = getComputedStyle(document.body).getPropertyValue("--theme-font").trim() || "sans-serif";
+        context.clearRect(0, 0, rouletteCanvas.width, rouletteCanvas.height);
+        if (allEntries.length < 2 || allEntries.length > 12 || !entries.length) {
+          context.fillStyle = "#eef0f8";
+          context.beginPath();
+          context.arc(center, center, radius, 0, Math.PI * 2);
+          context.fill();
+          context.fillStyle = "#75809a";
+          context.font = "bold 22px sans-serif";
+          context.textAlign = "center";
+          const message = allEntries.length < 2 || allEntries.length > 12
+            ? "참가자를 2~12명 입력해 주세요"
+            : "모두 추첨했어요. 기록을 초기화하세요";
+          context.fillText(message, center, center, radius * 1.4);
+          return;
+        }
+
+        const colors = ["#ff806f", "#7184ee", "#47bfae", "#f0b94e", "#aa78d6", "#55a8d7", "#f184ad", "#82bd67", "#e99555", "#6678b9", "#48a9a0", "#c47765"];
+        const arc = Math.PI * 2 / entries.length;
+        entries.forEach((name, index) => {
+          const start = wheelRotation + index * arc;
+          const end = start + arc;
+          context.beginPath();
+          context.moveTo(center, center);
+          context.arc(center, center, radius, start, end);
+          context.closePath();
+          context.fillStyle = colors[index % colors.length];
+          context.fill();
+          context.lineWidth = 4;
+          context.strokeStyle = "#fff";
+          context.stroke();
+
+          context.save();
+          context.translate(center, center);
+          context.rotate(start + arc / 2);
+          context.textAlign = "right";
+          context.textBaseline = "middle";
+          context.fillStyle = "#fff";
+          context.font = `bold ${Math.max(12, Math.min(20, 230 / entries.length))}px ${themeFont}`;
+          context.shadowColor = "rgba(35,45,75,.25)";
+          context.shadowBlur = 3;
+          context.fillText(name, radius - 25, 0, radius * .62);
+          context.restore();
+        });
+
+        context.beginPath();
+        context.arc(center, center, 39, 0, Math.PI * 2);
+        context.fillStyle = "#fff";
+        context.fill();
+        context.lineWidth = 5;
+        context.strokeStyle = "#e5e9f4";
+        context.stroke();
+        context.fillStyle = "#5365ce";
+        context.font = "bold 25px sans-serif";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText("★", center, center + 1);
+      }
+
+      function spinRoulette() {
+        const allEntries = parseList(participantsInput.value);
+        const entries = getRouletteEntries();
+        if (allEntries.length < 2 || allEntries.length > 12) {
+          setStatus("룰렛 참가자는 2명 이상 12명 이하로 입력해 주세요.", true);
+          return;
+        }
+        if (!entries.length) {
+          setStatus("모든 참가자를 뽑았어요. 추첨 기록을 초기화해 다시 시작하세요.");
+          return;
+        }
+        if (isSpinning) return;
+
+        isSpinning = true;
+        spinButton.disabled = true;
+        ladderTab.disabled = true;
+        rouletteTab.disabled = true;
+        participantsInput.disabled = true;
+        excludeWinnersToggle.disabled = true;
+        resetDrawnButton.disabled = true;
+        rouletteResult.classList.remove("visible");
+        const startRotation = wheelRotation;
+        const fullCircle = Math.PI * 2;
+        const totalRotation = (5 + Math.floor(Math.random() * 5)) * fullCircle + Math.random() * fullCircle;
+        const startTime = performance.now();
+        const duration = 3400;
+
+        function animate(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          wheelRotation = startRotation + totalRotation * eased;
+          drawWheel();
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+            return;
+          }
+
+          wheelRotation = ((wheelRotation % fullCircle) + fullCircle) % fullCircle;
+          drawWheel();
+          isSpinning = false;
+          spinButton.disabled = false;
+          ladderTab.disabled = false;
+          rouletteTab.disabled = false;
+          participantsInput.disabled = false;
+          excludeWinnersToggle.disabled = false;
+          resetDrawnButton.disabled = false;
+          const pointerAngle = 1.5 * Math.PI;
+          const relativeAngle = ((pointerAngle - wheelRotation) % fullCircle + fullCircle) % fullCircle;
+          const winnerIndex = Math.floor(relativeAngle / (fullCircle / entries.length));
+          const winner = entries[winnerIndex];
+          rouletteDrawnParticipants.add(winner);
+          updateDrawState();
+          drawWheel();
+          rouletteResult.textContent = `🎉 당첨: ${winner}`;
+          rouletteResult.classList.add("visible");
+          setStatus(`${winner}님이 룰렛에 당첨됐어요!`);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      function createSvgElement(tagName, attributes) {
+        const element = document.createElementNS(svgNamespace, tagName);
+        Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+        ladderSvg.appendChild(element);
+        return element;
+      }
+
+      function shuffled(values) {
+        const copy = values.slice();
+        for (let index = copy.length - 1; index > 0; index--) {
+          const randomIndex = Math.floor(Math.random() * (index + 1));
+          [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+        }
+        return copy;
+      }
+
+      function findDestination(startColumn) {
+        let column = startColumn;
+        for (let row = 0; row < rungs.length; row++) {
+          if (rungs[row][column]) {
+            column++;
+          } else if (column > 0 && rungs[row][column - 1]) {
+            column--;
+          }
+        }
+        return column;
+      }
+
+      function createRoute(startColumn) {
+        const xFor = column => (column + .5) * width / participants.length;
+        const yFor = row => (row + 1) * height / (rungs.length + 1);
+        let column = startColumn;
+        const commands = [`M ${xFor(column)} 0`];
+        for (let row = 0; row < rungs.length; row++) {
+          commands.push(`L ${xFor(column)} ${yFor(row)}`);
+          if (rungs[row][column]) {
+            column++;
+            commands.push(`L ${xFor(column)} ${yFor(row)}`);
+          } else if (column > 0 && rungs[row][column - 1]) {
+            column--;
+            commands.push(`L ${xFor(column)} ${yFor(row)}`);
+          }
+        }
+        commands.push(`L ${xFor(column)} ${height}`);
+        return commands.join(" ");
+      }
+
+      function clearRoutes(preserveRevealed = false) {
+        clearTimeout(finishTimer);
+        isTracing = false;
+        routeElements.forEach((route, index) => {
+          route.style.transition = "none";
+          route.style.strokeDasharray = "";
+          route.style.strokeDashoffset = "";
+          route.style.opacity = preserveRevealed && revealedIndices.has(index) ? ".22" : "0";
+        });
+        participantLabels.querySelectorAll(".selected").forEach(button => {
+          const index = Array.prototype.indexOf.call(participantLabels.children, button);
+          if (!preserveRevealed || !revealedIndices.has(index)) button.classList.remove("selected");
+        });
+        outcomeLabels.querySelectorAll(".landed").forEach(label => label.classList.remove("landed"));
+        if (preserveRevealed) {
+          revealedIndices.forEach(index => {
+            const destination = destinations[index];
+            if (outcomeLabels.children[destination]) outcomeLabels.children[destination].classList.add("landed");
+          });
+        }
+      }
+
+      function revealResult(startIndex, append = false) {
+        const destination = destinations[startIndex];
+        outcomeLabels.children[destination].classList.add("landed");
+        if (!append) resultList.replaceChildren();
+        const item = document.createElement("div");
+        item.className = "result-item";
+        item.textContent = `${participants[startIndex]} → ${outcomes[destination]}`;
+        resultList.appendChild(item);
+        results.classList.add("visible");
+        setStatus(`${participants[startIndex]}의 결과: ${outcomes[destination]}`);
+      }
+
+      function updateRevealControls() {
+        const isSequential = revealMode === "sequential";
+        if (isSequential) nextRevealIndex = lastSequentialIndex + 1;
+        while (isSequential && nextRevealIndex < participants.length &&
+          (revealedIndices.has(nextRevealIndex) ||
+            (excludeWinnersToggle.checked && ladderDrawnParticipants.has(participants[nextRevealIndex])))) {
+          nextRevealIndex++;
+        }
+        directRevealMode.setAttribute("aria-pressed", String(!isSequential));
+        sequentialRevealMode.setAttribute("aria-pressed", String(isSequential));
+        nextRevealButton.classList.toggle("is-hidden", !isSequential);
+        nextRevealButton.disabled = !isSequential || isTracing || nextRevealIndex >= participants.length;
+        nextRevealButton.textContent = nextRevealIndex < participants.length
+          ? `다음 결과 공개 (${nextRevealIndex + 1}/${participants.length})`
+          : excludeWinnersToggle.checked
+            ? "공개할 참가자가 없어요"
+            : "모든 결과 공개 완료";
+        participantLabels.querySelectorAll(".participant").forEach(button => {
+          button.disabled = isSequential ||
+            (excludeWinnersToggle.checked && ladderDrawnParticipants.has(button.textContent));
+        });
+      }
+
+      function setRevealMode(mode) {
+        if (revealMode === mode) return;
+        revealMode = mode;
+        clearRoutes();
+        revealedIndices.clear();
+        nextRevealIndex = 0;
+        lastSequentialIndex = -1;
+        resultList.replaceChildren();
+        results.classList.remove("visible");
+        updateRevealControls();
+        setStatus(mode === "direct"
+          ? "참가자를 선택해 해당 결과를 공개하세요."
+          : "한 명씩 공개를 누르면 참가자 순서대로 결과를 확인해요.");
+      }
+
+      function traceParticipant(startIndex, sequential = false) {
+        clearRoutes(sequential);
+        if (!sequential) results.classList.remove("visible");
+        participantLabels.children[startIndex].classList.add("selected");
+        const route = routeElements[startIndex];
+        const length = route.getTotalLength();
+        route.style.strokeDasharray = String(length);
+        route.style.strokeDashoffset = String(length);
+        route.style.opacity = "1";
+        setStatus(`${participants[startIndex]} 출발! 사다리를 따라가고 있어요.`);
+        if (sequential) {
+          isTracing = true;
+          nextRevealButton.disabled = true;
+        }
+        requestAnimationFrame(() => {
+          route.style.transition = "stroke-dashoffset 1.8s cubic-bezier(.25,.7,.25,1)";
+          route.style.strokeDashoffset = "0";
+        });
+        finishTimer = setTimeout(() => {
+          revealResult(startIndex, sequential);
+          revealedIndices.add(startIndex);
+          ladderDrawnParticipants.add(participants[startIndex]);
+          if (sequential) {
+            isTracing = false;
+            route.style.opacity = ".22";
+            lastSequentialIndex = startIndex;
+          }
+          updateDrawState();
+        }, 1850);
+      }
+
+      function showAllResults() {
+        clearRoutes();
+        results.classList.remove("visible");
+        routeElements.forEach(route => {
+          route.style.opacity = ".22";
+          route.style.strokeDasharray = "";
+          route.style.strokeDashoffset = "";
+        });
+        resultList.replaceChildren();
+        participants.forEach((name, index) => {
+          const item = document.createElement("div");
+          item.className = "result-item";
+          item.textContent = `${name} → ${outcomes[destinations[index]]}`;
+          resultList.appendChild(item);
+        });
+        results.classList.add("visible");
+        revealedIndices.clear();
+        participants.forEach((name, index) => {
+          revealedIndices.add(index);
+          ladderDrawnParticipants.add(name);
+        });
+        nextRevealIndex = participants.length;
+        lastSequentialIndex = participants.length - 1;
+        updateDrawState();
+        setStatus("모든 참가자의 결과를 공개했어요.");
+      }
+
+      function revealNextResult() {
+        if (revealMode !== "sequential" || nextRevealIndex >= participants.length || nextRevealButton.disabled) return;
+        traceParticipant(nextRevealIndex, true);
+      }
+
+      function buildLadder() {
+        const nextParticipants = parseList(participantsInput.value);
+        const nextOutcomes = parseList(outcomesInput.value);
+        if (nextParticipants.length < 2 || nextParticipants.length > 12) {
+          setStatus("참가자는 2명 이상 12명 이하로 입력해 주세요.", true);
+          return;
+        }
+        if (nextOutcomes.length !== nextParticipants.length) {
+          setStatus(`참가자는 ${nextParticipants.length}명, 결과는 ${nextOutcomes.length}개예요. 개수를 같게 맞춰 주세요.`, true);
+          return;
+        }
+
+        clearTimeout(finishTimer);
+        participants = nextParticipants;
+        outcomes = nextOutcomes;
+        revealedIndices.clear();
+        nextRevealIndex = 0;
+        lastSequentialIndex = -1;
+        const rowCount = Math.max(10, participants.length * 3);
+        rungs = Array.from({ length: rowCount }, () => Array(participants.length - 1).fill(false));
+        rungs.forEach(row => {
+          const occupied = new Set();
+          shuffled(row.map((_, index) => index)).forEach(edge => {
+            if (Math.random() < .42 && !occupied.has(edge) && !occupied.has(edge + 1)) {
+              row[edge] = true;
+              occupied.add(edge);
+              occupied.add(edge + 1);
+            }
+          });
+        });
+        destinations = participants.map((_, index) => findDestination(index));
+        routeElements = [];
+
+        participantLabels.replaceChildren();
+        outcomeLabels.replaceChildren();
+        ladderSvg.replaceChildren();
+        resultList.replaceChildren();
+        results.classList.remove("visible");
+        participantLabels.style.setProperty("--count", participants.length);
+        outcomeLabels.style.setProperty("--count", participants.length);
+
+        participants.forEach((name, index) => {
+          const button = document.createElement("button");
+          button.className = "participant";
+          button.type = "button";
+          button.textContent = name;
+          button.setAttribute("aria-label", `${name}의 사다리 경로 확인`);
+          button.addEventListener("click", () => {
+            if (revealMode === "direct") traceParticipant(index);
+          });
+          participantLabels.appendChild(button);
+
+          const label = document.createElement("div");
+          label.className = "outcome";
+          label.textContent = outcomes[index];
+          outcomeLabels.appendChild(label);
+        });
+
+        const xFor = column => (column + .5) * width / participants.length;
+        participants.forEach((_, column) => {
+          createSvgElement("line", {
+            x1: xFor(column), y1: 0, x2: xFor(column), y2: height, class: "rail"
+          });
+        });
+        rungs.forEach((row, rowIndex) => {
+          row.forEach((hasRung, edge) => {
+            if (!hasRung) return;
+            const y = (rowIndex + 1) * height / (rowCount + 1);
+            createSvgElement("line", {
+              x1: xFor(edge), y1: y, x2: xFor(edge + 1), y2: y, class: "rung"
+            });
+          });
+        });
+        participants.forEach((_, index) => {
+          routeElements.push(createSvgElement("path", {
+            d: createRoute(index),
+            class: "route",
+            opacity: "0",
+            "aria-hidden": "true"
+          }));
+        });
+        updateDrawState();
+        setStatus("참가자를 눌러 사다리를 타 보세요. 새 사다리를 만들면 경로가 다시 섞여요.");
+      }
+
+      buildButton.addEventListener("click", buildLadder);
+      directRevealMode.addEventListener("click", () => setRevealMode("direct"));
+      sequentialRevealMode.addEventListener("click", () => setRevealMode("sequential"));
+      nextRevealButton.addEventListener("click", revealNextResult);
+      revealButton.addEventListener("click", () => {
+        if (participants.length) showAllResults();
+      });
+      spinButton.addEventListener("click", spinRoulette);
+      ladderTab.addEventListener("click", () => switchMode("ladder"));
+      rouletteTab.addEventListener("click", () => switchMode("roulette"));
+      participantsInput.addEventListener("input", () => {
+        if (isSpinning) return;
+        drawWheel();
+        updateDrawState();
+      });
+      excludeWinnersToggle.addEventListener("change", () => {
+        updateDrawState();
+        drawWheel();
+        if (ladderTab.classList.contains("active")) {
+          const remaining = participants.filter(name =>
+            !excludeWinnersToggle.checked || !ladderDrawnParticipants.has(name)).length;
+          setStatus(excludeWinnersToggle.checked
+            ? remaining
+              ? `당첨자 제외가 켜졌어요. 사다리 참가자 ${remaining}명이 남아 있어요.`
+              : "모든 참가자의 결과를 확인했어요. 추첨 기록을 초기화해 다시 시작하세요."
+            : "당첨자 제외가 꺼졌어요. 모든 참가자를 다시 선택할 수 있어요.");
+        } else {
+          const remaining = getRouletteEntries().length;
+          setStatus(excludeWinnersToggle.checked
+            ? remaining
+              ? `당첨자 제외가 켜졌어요. 룰렛에 ${remaining}명이 남아 있어요.`
+              : "모든 참가자를 뽑았어요. 추첨 기록을 초기화해 다시 시작하세요."
+            : "당첨자 제외가 꺼졌어요. 모든 참가자가 다시 추첨 대상이에요.");
+        }
+      });
+      resetDrawnButton.addEventListener("click", () => {
+        clearRoutes();
+        ladderDrawnParticipants.clear();
+        rouletteDrawnParticipants.clear();
+        revealedIndices.clear();
+        nextRevealIndex = 0;
+        lastSequentialIndex = -1;
+        resultList.replaceChildren();
+        results.classList.remove("visible");
+        rouletteResult.classList.remove("visible");
+        updateDrawState();
+        drawWheel();
+        setStatus("추첨 기록을 초기화했어요.");
+      });
+      document.body.dataset.theme = "paper";
+      renderThemeOptions();
+      currentThemeSwatch.style.backgroundColor = themes[0].color;
+      themeToggle.addEventListener("click", () => {
+        const isOpen = themeToggle.getAttribute("aria-expanded") === "true";
+        setThemePopoverOpen(!isOpen);
+      });
+      applyThemeButton.addEventListener("click", applySelectedTheme);
+      document.addEventListener("click", event => {
+        if (!themePicker.contains(event.target)) setThemePopoverOpen(false);
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") setThemePopoverOpen(false);
+      });
+      buildLadder();
+      drawWheel();
+    })();
+  </script>
+</body>
+</html>
